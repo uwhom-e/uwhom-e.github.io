@@ -1,0 +1,62 @@
+---
+title: "Leaderless Co-Transport in MuJoCo"
+date: 2026-11-22
+summary: "Ported the ADMM + MPC controller into the MuJoCo sim, where two robots passed all six test scenarios. Added shared obstacle tracks so a robot that can't see a person still avoids them, and cut 95th-percentile planning time by about 40–50%."
+tags: ["software", "controls", "planning", "simulation"]
+---
+
+**Author:** Ethan · Nov 16 – 22
+
+## Overview
+
+This week I moved the [leaderless co-transport design](/logs/2026-11-15-leaderless-cooperative-transport) from a desktop prototype into the MuJoCo sim. Two robots lift a bar, then carry it 5 m past a pillar.
+
+## Completed
+
+- **Controller port.** Built the 10 Hz MPC and ADMM planner, the safety check, the stop on lost messages and the 100 Hz admittance loop as one package, `admm_ctrl`, with 33 passing test cases.
+- **Sim additions.** Added pillars, walls and moving people, noisy localization, obstacle tracks and adjustable arm stiffness. Each run saves its config, metrics and figures.
+- **More room around people.** Added soft comfort constraints. Closest approach to a crossing person went from 0.49 m to 0.88 m, for 1.1 s more carry time.
+- **Shared obstacle tracks.** Robots now send the circular obstacles they see with their pose messages.
+- **Smaller optimization.** Obstacle constraints now share two slack variables per step instead of one per row, so each robot's problem went from 1,243 to 163 variables and from 2,443 to 1,363 rows. Clearance and carry time were essentially unchanged.
+- **macOS support.** Documented the sim and ROS 2 bridge setup on macOS.
+
+## Results
+
+All six scenarios passed with welded and with friction-only grasps, with no collisions or drops. Final position error was under 1 cm welded and under 2 cm with friction only.
+
+| Scenario | Carry time, welded | Carry time, friction | Clearance to person, welded | Clearance to person, friction |
+| --- | --- | --- | --- | --- |
+| Pillar | 13.5 s | 15.7 s | n/a | n/a |
+| Pillar, 2 s message loss | 15.2 s | 21.4 s | n/a | n/a |
+| Crossing person | 17.0 s | 17.9 s | 0.88 m | 0.92 m |
+| Crossing person, robot 0 blind | 17.0 s | 17.9 s | 0.88 m | 0.92 m |
+| Following a pedestrian | 25.3 s | 25.4 s | 0.98 m | 0.98 m |
+| Following a pedestrian, robot 0 blind | 25.3 s | 25.4 s | 0.98 m | 0.98 m |
+
+With friction-only grasps, the bar's lowest carry height was about 8 cm lower. After the message loss, the admittance offset reached 9.1 cm, past its 8 cm fault limit, and the carry took 6 s longer than welded. That case needs work before hardware.
+
+Sharing tracks made the difference in the last case. Without it, the blind robot drove into the pedestrian, with a peak force of 563 N against 26 N with sharing.
+
+![Following a pedestrian in robot 0's lane: without sharing, the blind robot hits the person; with sharing, it matches the run where both robots see them](./2026-11-22-track-sharing.png)
+
+Planning time per ADMM round on the desktop (95th percentile):
+
+| Scenario | Before | After |
+| --- | --- | --- |
+| Pillar | 5.2 ms | 3.1 ms |
+| Crossing person | 12.7 ms | 6.3 ms |
+| Following a pedestrian | 18.5 ms | 10.5 ms |
+
+The track-sharing comparison and the planning times come from welded-grasp runs. All runs use noise-free obstacle tracks and force readings, hand-picked waypoints, and in-process messages instead of Wi-Fi.
+
+## Design decisions
+
+- **Variable posture adopted as Phase 2.** Each robot will be able to move its base relative to its grip for doorways and hallways. The math is written up; a 0.06 rad trust region keeps worst-case reach error to 10 mm.
+- **RL replacement for MPC and ADMM not adopted for hardware.** It loses the shared plan that the safety behaviour relies on. A small learned correction remains an option.
+- **Proposed, not adopted:** arm deflection as the force signal, a human–robot mode with the planner optional, and a camera for predicting human intent.
+
+## Next steps
+
+- Measure planning and Wi-Fi time on the Pi 5. Desktop results scaled by an assumed 4–6× suggest the people scenarios will run 2–3.5× over budget.
+- Test arm-deflection sensing in sim with servo friction and backlash, then bench-test one arm.
+- Test the admittance loop on one base against a fixed post.
