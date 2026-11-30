@@ -1,0 +1,55 @@
+[
+  {
+    "strategy": "mission",
+    "depth": 4,
+    "trials": 5,
+    "success": 0,
+    "peer_advanced": 0,
+    "dispatched": 0,
+    "median_dispatch_ms": null,
+    "dispatch_range_ms": null,
+    "median_stop_ms": 1056.9660000001022
+  },
+  {
+    "strategy": "selective",
+    "depth": 4,
+    "trials": 5,
+    "success": 5,
+    "peer_advanced": 5,
+    "dispatched": 5,
+    "median_dispatch_ms": 11.78569999683532,
+    "dispatch_range_ms": [
+      9.184599999571219,
+      14.900400001351954
+    ],
+    "median_stop_ms": null
+  },
+  {
+    "strategy": "mission",
+    "depth": 8,
+    "trials": 5,
+    "success": 5,
+    "peer_advanced": 0,
+    "dispatched": 5,
+    "median_dispatch_ms": 1266.290299998218,
+    "dispatch_range_ms": [
+      972.257700002956,
+      1340.6557999987854
+    ],
+    "median_stop_ms": null
+  },
+  {
+    "strategy": "selective",
+    "depth": 8,
+    "trials": 5,
+    "success": 5,
+    "peer_advanced": 5,
+    "dispatched": 5,
+    "median_dispatch_ms": 11.418599999160506,
+    "dispatch_range_ms": [
+      8.360299998457776,
+      14.345699997647898
+    ],
+    "median_stop_ms": null
+  }
+]

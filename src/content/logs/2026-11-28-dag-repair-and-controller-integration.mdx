@@ -1,0 +1,77 @@
+---
+title: "DAG Repair and Controller Integration"
+date: 2026-11-28
+summary: "Implemented selective and mission-level repair, tested blocked-doorway recovery and search limits, and ran Ethan's transport controller through a DAG adapter in simulation."
+tags: ["software", "planning", "simulation", "controls"]
+---
+
+import Video from '../../components/Video.astro';
+
+**Author:** Karthigan · November 22–28, 2026
+
+## Overview
+
+This week turned the [repair-method research](/logs/2026-11-21-dag-repair-research/) into experiments. I extended the engine to handle missing steps and an incorrect remaining plan, compared local repair with another LLM call, and tested where bounded search runs out of room. I also built a simulation adapter around [Ethan's MPC/ADMM transport controller](/logs/2026-11-22-admm-mpc-in-mujoco/).
+
+## Completed
+
+- **Selective branch repair.** Removed robot 0's approach step to make its grasp start without a required condition. The engine found the missing approach, ran it on robot 0, and preserved robot 1's original work. Both robots then rejoined the original lift.
+- **Repair of the remaining mission.** Tested a graph that tried to release immediately after lifting. The engine blocked the unsupported release and constructed `transport → lower → release` from the observed state and mission goal. Physics continued, with no second LLM call.
+- **Scene-based alternatives.** Added a doorway fixture where the transport skill checks the current robot-and-beam footprint and offers a feasible detour. When the alternative opening is closed, the engine reports that no offered route can complete the carry and retains both holds.
+- **Planner transfer checks.** Tried different initial holding states and a panel with registered grasp sites. Initial checks exposed missing-node references in the guided model's single-holder plans, while a state-aware template completed those same starts. This identified graph-generation errors before motion began.
+- **Architecture and presentation.** Wrote and published the [DAG architecture note](https://github.com/uwhom-e/monorepo/blob/a21dc5311c04d7bbf414556cca02bf28ad2d1681/sim/DAG_ARCHITECTURE.md), brought the DAG branches onto the updated repository layout, and prepared the software presentation's graph, repair examples, and measured results.
+
+## Recovery results
+
+### Fixing one branch versus rebuilding the remaining plan
+
+With the missing-approach fault, selective repair delivered the beam in **5/5 runs** under the four-action search limit. Replanning all remaining actions delivered **0/5** under that limit: the search stopped before dispatching a repair. Allowing eight actions let both methods deliver in **5/5**. The result supports preserving a valid remainder when a small local fix is sufficient.
+
+### A blocked doorway: local repair versus another model call
+
+Both approaches below received the same checked route option and retained the existing lower-and-release sequence. Each result represents five MuJoCo runs per layout.
+
+| Response | Local repair | LLM chooses detour or hold | Outcome for each method |
+| --- | --- | --- | --- |
+| Detour available | **17.6 ms** | 764 ms | 5/5 deliveries |
+| Alternative opening closed | **7.2 ms** | 630 ms | 5/5 explicit stops with both holds retained |
+
+These are median wall times from the transport failure to the recovery decision. The model took about **43×** as long to select the detour and **87×** as long to choose the stop. Those ratios describe decision latency; total simulated delivery time was about **54.7 s locally versus 55.5 s with the model choice**.
+
+I also tested three prompts asking the model to write the complete remaining plan. All **30** proposals were rejected before recovery motion: they either skipped a required step or supplied a route that failed the collision check. Across all **50** trials, there were no recorded partition-contact frames. These results apply to two fixed layouts and a warm local `qwen3:4b-instruct` on a GTX 1650; they do not establish how every model or disturbance would behave.
+
+### How far bounded BFS scales
+
+The failed-grasp study used **945 planner replays and 48 MuJoCo missions**. With one extra positioning step before alignment and closure, the default breadth-first search (BFS) delivered with **41 choices** per waypoint, but reached its **128-state expansion cap at 42**. With two positioning steps, it reached that cap at **six choices per step**. A five-action repair also exceeds the default four-action depth.
+
+![Search outcomes for increasing repair length and waypoint choices, showing the four-action depth, 128-expansion and 64-candidate limits](./2026-11-28-repair-search-limits.png)
+
+The chart shows whether search found a plan, not whether execution delivered the beam. In the 42-choice case, treating equivalent waypoint arrivals as the same symbolic state reduced search to **seven expansions** and delivered in **3/3 runs**. Longer repairs could still fail physical observation checks after a plan was found. This equivalence was established for the fixture; the engine does not automatically infer it for arbitrary skills.
+
+## Running Ethan's controller through the DAG
+
+Built an `ethan_carry_trial` adapter around Ethan's existing MPC/ADMM and admittance code, without changing those algorithms. The adapter reserves both robots, starts an isolated worker, polls its progress, and allows the next graph node only after a matching result confirms measured completion. An independent heartbeat continues while the controller runs.
+
+<Video src="videos/2026-11-28-dag-controller-trial.mp4" caption="Ethan's transport controller running through the new DAG trial adapter. This fixture creates its own MuJoCo world and uses a scripted lift and welded grasps." />
+
+| Controller trial | DAG outcome | Final position error |
+| --- | --- | --- |
+| Kinematic, pillar | Completed and verified | 15.6 mm |
+| Kinematic, two-second communication outage | Stopped through LOST mode, resumed, and completed | 16.2 mm |
+| MuJoCo, pillar, recorded above | Completed and verified | **3.2 mm** |
+| MuJoCo, two-second communication outage | Stopped through LOST mode, resumed, and completed | 10.2 mm |
+| MuJoCo, deliberately incomplete trial | Verification blocked | Goal not reached |
+| MuJoCo, cancelled trial | Verification blocked; worker exited | No success reported |
+
+The **20 adapter boundary tests passed**, covering invalid results, worker failure, duplicate submission, cancellation, timeout, and the verification join. Each real controller fixture above was run once, so these are integration checks rather than reliability estimates.
+
+The adapter owns a fresh simulation world. Connecting the controller to the same live world as the existing approach, grasp, and lift skills remains the next integration step. ROS actions, network transport, and physical hardware were not exercised.
+
+## Design decisions and next steps
+
+- **Keep bounded BFS as the default.** Compared it with ranked BFS, uniform-cost search, and A* prototypes. Cost-aware search can help when feasible strategies have different execution times, but the current small repairs do not yet justify a shared cost model for every skill.
+- **Expose task-relevant facts.** Keep detailed motion choices inside skills where possible, and retain distinctions in shared state when they affect what the team can do next.
+- **Define the ROS boundaries.** Reviewed the team's planning, control, and localization branches and wrote adapter contracts and a wrapper guide. The proposed connection needs fresh observations, explicit command ownership, and acknowledgement that motion has stopped before resources are released.
+- **Next integration:** connect a persistent controller backend to the current robot world, validate route/corridor inputs, and test cancellation and stale sensing across the ROS boundary.
+
+[Selective repair results](/data/2026-11-28-dag/selective-repair-summary.json) · [Doorway timing summary](/data/2026-11-28-dag/doorway-summary.json) · [Search and physical-trial results](/data/2026-11-28-dag/grasp-search-summary.csv) · [Controller validation results](/data/2026-11-28-dag/controller-validation.json)

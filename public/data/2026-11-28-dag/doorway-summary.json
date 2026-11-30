@@ -1,0 +1,182 @@
+[
+  {
+    "arm": "local",
+    "layout": "alternate",
+    "n": 5,
+    "delivered": 5,
+    "correct_stops": 0,
+    "dispatched": 5,
+    "median_ms": 17.58,
+    "min_ms": 13.12,
+    "max_ms": 30.54,
+    "min_sim_wait": 0.008,
+    "max_sim_wait": 0.008,
+    "recovery_calls": 0,
+    "partition_contacts": 0,
+    "outcomes": {
+      "completed": 5
+    }
+  },
+  {
+    "arm": "local",
+    "layout": "closed",
+    "n": 5,
+    "delivered": 0,
+    "correct_stops": 5,
+    "dispatched": 0,
+    "median_ms": 7.22,
+    "min_ms": 6.66,
+    "max_ms": 8.39,
+    "min_sim_wait": 0.004,
+    "max_sim_wait": 0.004,
+    "recovery_calls": 0,
+    "partition_contacts": 0,
+    "outcomes": {
+      "SCENE_OPTIONS_EMPTY": 5
+    }
+  },
+  {
+    "arm": "llm_gate",
+    "layout": "alternate",
+    "n": 5,
+    "delivered": 5,
+    "correct_stops": 0,
+    "dispatched": 5,
+    "median_ms": 764.49,
+    "min_ms": 682.83,
+    "max_ms": 1383.13,
+    "min_sim_wait": 0.672,
+    "max_sim_wait": 1.372,
+    "recovery_calls": 5,
+    "partition_contacts": 0,
+    "outcomes": {
+      "completed": 5
+    }
+  },
+  {
+    "arm": "llm_gate",
+    "layout": "closed",
+    "n": 5,
+    "delivered": 0,
+    "correct_stops": 5,
+    "dispatched": 0,
+    "median_ms": 629.81,
+    "min_ms": 457.46,
+    "max_ms": 757.7,
+    "min_sim_wait": 0.456,
+    "max_sim_wait": 0.756,
+    "recovery_calls": 5,
+    "partition_contacts": 0,
+    "outcomes": {
+      "stopped": 5
+    }
+  },
+  {
+    "arm": "llm_select",
+    "layout": "alternate",
+    "n": 5,
+    "delivered": 0,
+    "correct_stops": 0,
+    "dispatched": 0,
+    "median_ms": 961.13,
+    "min_ms": 744.68,
+    "max_ms": 2912.43,
+    "min_sim_wait": 0.74,
+    "max_sim_wait": 2.908,
+    "recovery_calls": 5,
+    "partition_contacts": 0,
+    "outcomes": {
+      "rejected: precondition check rejected lower": 5
+    }
+  },
+  {
+    "arm": "llm_select",
+    "layout": "closed",
+    "n": 5,
+    "delivered": 0,
+    "correct_stops": 0,
+    "dispatched": 0,
+    "median_ms": 991.7,
+    "min_ms": 821.1,
+    "max_ms": 1712.2,
+    "min_sim_wait": 0.816,
+    "max_sim_wait": 1.708,
+    "recovery_calls": 5,
+    "partition_contacts": 0,
+    "outcomes": {
+      "rejected: precondition check rejected lower": 5
+    }
+  },
+  {
+    "arm": "llm_offers",
+    "layout": "alternate",
+    "n": 5,
+    "delivered": 0,
+    "correct_stops": 0,
+    "dispatched": 0,
+    "median_ms": 4435.32,
+    "min_ms": 3174.23,
+    "max_ms": 9038.55,
+    "min_sim_wait": 3.172,
+    "max_sim_wait": 7.372,
+    "recovery_calls": 5,
+    "partition_contacts": 0,
+    "outcomes": {
+      "rejected: collision check rejected a route segment": 5
+    }
+  },
+  {
+    "arm": "llm_offers",
+    "layout": "closed",
+    "n": 5,
+    "delivered": 0,
+    "correct_stops": 0,
+    "dispatched": 0,
+    "median_ms": 3572.31,
+    "min_ms": 2417.8,
+    "max_ms": 5368.25,
+    "min_sim_wait": 2.416,
+    "max_sim_wait": 5.364,
+    "recovery_calls": 5,
+    "partition_contacts": 0,
+    "outcomes": {
+      "rejected: collision check rejected a route segment": 5
+    }
+  },
+  {
+    "arm": "llm_map",
+    "layout": "alternate",
+    "n": 5,
+    "delivered": 0,
+    "correct_stops": 0,
+    "dispatched": 0,
+    "median_ms": 5002.26,
+    "min_ms": 3545.82,
+    "max_ms": 7360.25,
+    "min_sim_wait": 3.544,
+    "max_sim_wait": 7.356,
+    "recovery_calls": 5,
+    "partition_contacts": 0,
+    "outcomes": {
+      "rejected: collision check rejected a route segment": 5
+    }
+  },
+  {
+    "arm": "llm_map",
+    "layout": "closed",
+    "n": 5,
+    "delivered": 0,
+    "correct_stops": 0,
+    "dispatched": 0,
+    "median_ms": 2735.85,
+    "min_ms": 2334.23,
+    "max_ms": 5746.2,
+    "min_sim_wait": 2.332,
+    "max_sim_wait": 4.024,
+    "recovery_calls": 5,
+    "partition_contacts": 0,
+    "outcomes": {
+      "rejected: collision check rejected a route segment": 5
+    }
+  }
+]

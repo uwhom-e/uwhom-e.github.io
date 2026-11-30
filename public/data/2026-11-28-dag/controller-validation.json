@@ -1,0 +1,281 @@
+{
+  "date_local": "2026-11-28",
+  "runs": {
+    "00e242098be54ede8b05fcd78fb2035b": {
+      "status": "SUCCEEDED",
+      "states": {
+        "carry": "SUCCEEDED",
+        "heartbeat": "SUCCEEDED",
+        "verify": "SUCCEEDED"
+      },
+      "error": null,
+      "wall_time_s": 11.52454939999734,
+      "heartbeat_ticks": 533,
+      "tick_max_ms": 24.245999986305833,
+      "tick_median_ms": 0.04239997360855341,
+      "cancel_ms": null,
+      "worker_reaped": true,
+      "trial": {
+        "protocol": "ethan-admm-trial/1.0",
+        "invocation_id": "00e242098be54ede8b05fcd78fb2035b",
+        "upstream_commit": "6c1d098970769322e7d34fb9bcb52c3098ba6306",
+        "backend": "kinematic",
+        "scenario": "commloss",
+        "goal": [
+          6.0,
+          0.6,
+          0.4
+        ],
+        "final_pose": [
+          5.983898619353021,
+          0.602050639341341,
+          0.3985535575937309
+        ],
+        "sim_time_s": 18.200000000000003,
+        "source_observed_at_monotonic_s": 139207.609,
+        "final_error_m": 0.016231438027702817,
+        "final_yaw_error_rad": 0.0014464424062690107,
+        "final_speed_mps": 0.048794430043146333,
+        "final_yaw_rate_radps": 0.003504792358479669,
+        "settled_for_s": 0.30000000000000004,
+        "min_clearance_m": 0.14919542100914435,
+        "planner_cycles": 182,
+        "admittance_steps": 0,
+        "lost_cycles": 19,
+        "all_planners_arrived": true,
+        "dropped": false,
+        "grasp_model": "ideal_rigid",
+        "passed": true,
+        "reason": "reached"
+      },
+      "verified": true,
+      "catalog_sha256": "4deba36d76568ccd32c6349708052753faf63e9ddbb495afb02f43638d6548e2"
+    },
+    "cd1e84b930cc4fb2a688fa5558f7c142": {
+      "status": "REPLAN_REQUIRED",
+      "states": {
+        "carry": "FAILED",
+        "heartbeat": "ABORTED",
+        "verify": "BLOCKED"
+      },
+      "error": {
+        "code": "UNHANDLED_PRIMITIVE_FAILURE",
+        "message": "simulation_limit",
+        "node_id": "carry"
+      },
+      "wall_time_s": 5.640999999974156,
+      "heartbeat_ticks": 263,
+      "tick_max_ms": 46.999999991385266,
+      "tick_median_ms": 0.0,
+      "cancel_ms": null,
+      "worker_reaped": true,
+      "trial": {
+        "protocol": "ethan-admm-trial/1.0",
+        "invocation_id": "cd1e84b930cc4fb2a688fa5558f7c142",
+        "upstream_commit": "6c1d098970769322e7d34fb9bcb52c3098ba6306",
+        "backend": "mujoco",
+        "scenario": "pillar",
+        "goal": [
+          0.0,
+          5.0,
+          0.3
+        ],
+        "final_pose": [
+          -0.0041966991214651955,
+          0.02026259427633596,
+          -0.0030055269345321415
+        ],
+        "sim_time_s": 8.709999999999578,
+        "source_observed_at_monotonic_s": 139043.593,
+        "final_error_m": 4.979739174118155,
+        "final_yaw_error_rad": 0.3030055269345322,
+        "final_speed_mps": 0.23882018727562135,
+        "final_yaw_rate_radps": 0.02857339496231681,
+        "settled_for_s": 0.0,
+        "min_clearance_m": 1.8301405501313202,
+        "planner_cycles": 2,
+        "admittance_steps": 40,
+        "lost_cycles": 0,
+        "all_planners_arrived": false,
+        "dropped": false,
+        "grasp_model": "welded",
+        "passed": false,
+        "reason": "simulation_limit"
+      },
+      "verified": false,
+      "catalog_sha256": "4deba36d76568ccd32c6349708052753faf63e9ddbb495afb02f43638d6548e2"
+    },
+    "ce2c0780ddd54b589e0ba2da4f15a068": {
+      "status": "SUCCEEDED",
+      "states": {
+        "carry": "SUCCEEDED",
+        "heartbeat": "SUCCEEDED",
+        "verify": "SUCCEEDED"
+      },
+      "error": null,
+      "wall_time_s": 13.155999999988126,
+      "heartbeat_ticks": 606,
+      "tick_max_ms": 46.999999991385266,
+      "tick_median_ms": 0.0,
+      "cancel_ms": null,
+      "worker_reaped": true,
+      "trial": {
+        "protocol": "ethan-admm-trial/1.0",
+        "invocation_id": "ce2c0780ddd54b589e0ba2da4f15a068",
+        "upstream_commit": "6c1d098970769322e7d34fb9bcb52c3098ba6306",
+        "backend": "kinematic",
+        "scenario": "pillar",
+        "goal": [
+          6.0,
+          0.6,
+          0.4
+        ],
+        "final_pose": [
+          5.984569287445231,
+          0.6019653263840583,
+          0.39860293486390797
+        ],
+        "sim_time_s": 16.3,
+        "source_observed_at_monotonic_s": 139049.828,
+        "final_error_m": 0.015555365561239277,
+        "final_yaw_error_rad": 0.0013970651360919462,
+        "final_speed_mps": 0.04711069492121552,
+        "final_yaw_rate_radps": 0.003398195768267165,
+        "settled_for_s": 0.30000000000000004,
+        "min_clearance_m": 0.14919542100914435,
+        "planner_cycles": 163,
+        "admittance_steps": 0,
+        "lost_cycles": 0,
+        "all_planners_arrived": true,
+        "dropped": false,
+        "grasp_model": "ideal_rigid",
+        "passed": true,
+        "reason": "reached"
+      },
+      "verified": true,
+      "catalog_sha256": "4deba36d76568ccd32c6349708052753faf63e9ddbb495afb02f43638d6548e2"
+    },
+    "d99161154b7549fe81417a913e422301": {
+      "status": "SUCCEEDED",
+      "states": {
+        "carry": "SUCCEEDED",
+        "heartbeat": "SUCCEEDED",
+        "verify": "SUCCEEDED"
+      },
+      "error": null,
+      "wall_time_s": 20.134696499997517,
+      "heartbeat_ticks": 935,
+      "tick_max_ms": 19.741500000236556,
+      "tick_median_ms": 0.0425000034738332,
+      "cancel_ms": null,
+      "worker_reaped": true,
+      "trial": {
+        "protocol": "ethan-admm-trial/1.0",
+        "invocation_id": "d99161154b7549fe81417a913e422301",
+        "upstream_commit": "6c1d098970769322e7d34fb9bcb52c3098ba6306",
+        "backend": "mujoco",
+        "scenario": "commloss",
+        "goal": [
+          0.0,
+          5.0,
+          0.3
+        ],
+        "final_pose": [
+          0.009540347311559002,
+          4.9965076803502715,
+          0.28849586898002105
+        ],
+        "sim_time_s": 25.119999999996956,
+        "source_observed_at_monotonic_s": 139216.296,
+        "final_error_m": 0.010159454875191433,
+        "final_yaw_error_rad": 0.011504131019978825,
+        "final_speed_mps": 0.05012752610148431,
+        "final_yaw_rate_radps": 0.03822403160307353,
+        "settled_for_s": 0.3000000000000001,
+        "min_clearance_m": 0.4215418880172631,
+        "planner_cycles": 167,
+        "admittance_steps": 3322,
+        "lost_cycles": 19,
+        "all_planners_arrived": true,
+        "dropped": false,
+        "grasp_model": "welded",
+        "passed": true,
+        "reason": "reached"
+      },
+      "verified": true,
+      "catalog_sha256": "4deba36d76568ccd32c6349708052753faf63e9ddbb495afb02f43638d6548e2"
+    },
+    "f9c3db70e0284fed99cb0e837855c83a": {
+      "status": "SUCCEEDED",
+      "states": {
+        "carry": "SUCCEEDED",
+        "heartbeat": "SUCCEEDED",
+        "verify": "SUCCEEDED"
+      },
+      "error": null,
+      "wall_time_s": 29.35260740001104,
+      "heartbeat_ticks": 1346,
+      "tick_max_ms": 76.13600001786835,
+      "tick_median_ms": 0.047200010158121586,
+      "cancel_ms": null,
+      "worker_reaped": true,
+      "trial": {
+        "protocol": "ethan-admm-trial/1.0",
+        "invocation_id": "f9c3db70e0284fed99cb0e837855c83a",
+        "upstream_commit": "6c1d098970769322e7d34fb9bcb52c3098ba6306",
+        "backend": "mujoco",
+        "scenario": "pillar",
+        "goal": [
+          0.0,
+          5.0,
+          0.3
+        ],
+        "final_pose": [
+          0.003079431211088755,
+          5.000747112546311,
+          0.2932898016990182
+        ],
+        "sim_time_s": 22.99999999999813,
+        "source_observed_at_monotonic_s": 139107.796,
+        "final_error_m": 0.003168765333798562,
+        "final_yaw_error_rad": 0.006710198300981851,
+        "final_speed_mps": 0.03989511672100396,
+        "final_yaw_rate_radps": 0.013695830216375882,
+        "settled_for_s": 0.3000000000000001,
+        "min_clearance_m": 0.42987242190657493,
+        "planner_cycles": 145,
+        "admittance_steps": 2898,
+        "lost_cycles": 0,
+        "all_planners_arrived": true,
+        "dropped": false,
+        "grasp_model": "welded",
+        "passed": true,
+        "reason": "reached"
+      },
+      "verified": true,
+      "catalog_sha256": "4deba36d76568ccd32c6349708052753faf63e9ddbb495afb02f43638d6548e2"
+    },
+    "fb0e1f8f3f79420ca630e5b25501b5e5": {
+      "status": "FAILED",
+      "states": {
+        "carry": "ABORTED",
+        "heartbeat": "ABORTED",
+        "verify": "BLOCKED"
+      },
+      "error": {
+        "code": "USER_CANCELLED",
+        "message": "Cancellation requested by demo",
+        "node_id": null
+      },
+      "wall_time_s": 7.187960199982626,
+      "heartbeat_ticks": 336,
+      "tick_max_ms": 22.257000004174188,
+      "tick_median_ms": 0.04220000118948519,
+      "cancel_ms": 182.21359999733977,
+      "worker_reaped": true,
+      "trial": null,
+      "verified": false,
+      "catalog_sha256": "4deba36d76568ccd32c6349708052753faf63e9ddbb495afb02f43638d6548e2"
+    }
+  }
+}
