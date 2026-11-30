@@ -1,0 +1,55 @@
+---
+title: "Cooperative Grasp Planner"
+date: 2026-11-29
+summary: "Built a grasp planner that every robot runs on the same merged scan, so the team picks the same grasp pair with no leader and no bidding. It works on unseen objects inside a stated envelope, and in MuJoCo it reached the co-transport handoff on 17 of 20 held-out objects."
+tags: ["software", "controls", "planning", "simulation"]
+---
+
+**Author:** Ethan · Nov 23 – 29
+
+## Overview
+
+This week covered the steps before [co-transport](/logs/2026-11-22-admm-mpc-in-mujoco): finding where to grip the object, deciding which robot takes which end, grasping, and lifting together. The goal was to handle objects the robots have never seen, without a learned policy that wouldn't fit on a Pi 5.
+
+The approach: learned or geometric *where* to grasp, classical *how* to move. Each robot scans the object, the robots swap point clouds, and every robot runs the same planner on the same merged cloud. Identical input and identical code give the same answer on every robot, so a single checksum message confirms the assignment.
+
+## Completed
+
+- **Planner package.** Built `grasp_ctrl` with three action-graph skills: `plan_grasps` (scan, merge, pick a pair), `co_grasp` (approach, re-observe, close) and `sync_lift` (lift on a shared clock, then hand off to `co_transport`). Geometry is NumPy + SciPy, with no Open3D, so the merge stays bit-identical across robots.
+- **Object envelope instead of a catalogue.** Rigid, 0.3–1.5 m long, two graspable regions, visible to a depth camera. Anything outside it is refused before any grasp.
+- **Grasp search.** An antipodal sampler finds contact pairs inside the friction cone. Pairs are then filtered for reach, load split, tipping about the grasp line and base clearance, and scored on even load and a well-conditioned grasp.
+- **Route check.** Each pair's formation is checked against the [shared carry path](/logs/2026-11-16-global-path-planning). Through a 1.0 m door, the best pair without the check hit the wall 1.6 m along the path; with it, the planner picked bases on the bar's axis.
+- **Sim additions.** Wrist depth and segmentation rendering with RealSense-like noise, cylinder and L-shaped payloads with random size and centre of mass, and a perception stub that produces the same message our perception node will.
+- **Perception interface.** Wrote the proposed `SegmentedObject` message and requirements for the perception owner.
+
+![Grasp sampling on a 1.0 m L-shape: two robots' views merged, 983 antipodal contact pairs, 400 reachable candidates, and the chosen pair with the centre of mass 0.4 cm off the grasp line](./2026-11-29-grasp-sampling.png)
+
+## Results
+
+The sim test runs scan → plan → grasp → lift, holds at carry height for 2 s and stops at the co-transport handoff. A run passes if both robots hold the object at height, tilt stays under 5° and both robots computed the same assignment.
+
+| Test | Result |
+| --- | --- |
+| Offline planner tests | 26 pass; 1,000 runs with shuffled points give bit-identical assignments |
+| Planning time, laptop | ~0.8 s for a 1.2 m bar |
+| Held-out objects, welded grasp | 17/20 |
+| Held-out objects, friction-only grasp | 16/20 |
+| Fault injection (checksum mismatch, lost teammate, 6 cm localization bias, 1.8 m bar) | All handled as designed |
+
+Both held-out results miss the 18/20 target. The failures were an L-shape refused by the tipping filter, a cylinder slipping at the hold check, and a long box at the view-disagreement threshold. Grip offsets were mostly under 1 cm for boxes and L-shapes but 1–4.6 cm for cylinders, since position along a round part is hard to see from above. That error will show up as squeeze in co-transport.
+
+Most of the week's fixes came from the sim: the gripper pads sit ~21 mm ahead of the model's pinch site, the gripper now latches at its load threshold instead of squeezing round parts out, and the centre of mass now comes from a column model instead of the convex hull, which had filled in the L's gap.
+
+## Design decisions
+
+- **No bidding for grasp slots.** Every cost comes from shared data, so each robot can already compute every teammate's "bid". Lowest robot ID decides only after a checksum mismatch.
+- **Measured offsets, not planned ones, go to `co_transport`.** Removes most of the grip-offset error the transport design flagged.
+- **Grasps limited to the 5-DOF arm's approach directions** in sim too, even though the sim arm is 7-DOF, so results carry over to hardware.
+- **Learned grasp execution (ACT) kept as a report baseline only**, trained and run off the robot.
+
+## Next steps
+
+- Fix the cylinder offsets, likely by measuring the axis position once both jaws touch.
+- Tune on a new seed and keep seed 300 as the held-out number.
+- Agree the `SegmentedObject` interface with the perception owner, and find an owner for wrist-camera calibration.
+- Bench the RealSense on one arm and time the planner on the Pi 5.
