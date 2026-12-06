@@ -5,7 +5,7 @@ summary: "The project moves from a Martian lava-tube swarm to a pair of single-a
 tags: ["planning", "proposal"]
 ---
 
-**Author:** Team · Sep 15 – 21
+**Author:** Team · Sep 29 – Oct 5
 
 ## Overview
 
