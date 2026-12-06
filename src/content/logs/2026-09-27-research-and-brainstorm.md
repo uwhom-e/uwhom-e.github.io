@@ -5,6 +5,8 @@ summary: "Split research across problem domains, then regrouped to brainstorm de
 tags: ["planning", "research", "design"]
 ---
 
+**Author:** Team · Sep 22 – 28
+
 ## Overview
 
 With the Martian Habitat project locked in, the next step was to understand the solution space before committing to a design. Across two meetings (Sept 22 and Sept 27), the team broke the problem into domains, researched them individually, then came back together to brainstorm designs and map out the key sub-problems.
