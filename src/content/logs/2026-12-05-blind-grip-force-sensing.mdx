@@ -1,0 +1,109 @@
+---
+title: "Blind Grip-Force Sensing from Servo Readings"
+date: 2026-12-05
+summary: "Built an estimator that lets each robot feel the carried object without a force sensor, using only its arm servos' angle, speed and current. In simulation, 94 % of test runs met the 0.5 N target, and the full co-carry performed about as well as with a perfect sensor."
+tags: ["software", "controls", "sensing", "simulation"]
+---
+
+import Cite from '../../components/Cite.astro';
+import Video from '../../components/Video.astro';
+
+**Author:** Camron · Dec 1 – 5
+
+## Overview
+
+The [leaderless controller](/logs/2026-11-15-leaderless-cooperative-transport) has each base yield to the force it feels through the object. In the sim, that force came from an ideal wrist sensor. The real arm has no springs to measure deflection with and, as far as we know, no wrist force sensor. All it has is what each servo reports: angle, speed and motor current.
+
+This week I built an estimator that works from those alone. The target was an error under **0.5 N**, 10 % of the weight of our 500 g maximum payload.
+
+![Two simulated LeKiwi robots carrying the test bar. Each estimates the force at its gripper from its own servo readings.](./2026-12-05-force-lekiwi.png)
+
+## How it works
+
+Motor current gives a rough joint torque. Subtract the torque needed to hold up and move the arm, and what's left comes from the object.
+
+1. **Estimate the force.** A Kalman filter tracks the arm's momentum<Cite id="haddadin-2017" /> and the force at the grip. It accounts for the base's motion, so accelerating doesn't look like a pull, and trusts each joint according to its friction.
+2. **Subtract the expected load.** Each robot works out its share of the object's weight and acceleration. What remains is the push or pull to yield to. The estimate is zeroed during the first second or so of the carry, and slow drift is corrected after that.
+3. **Feed the admittance loop.** The result goes to the base as a sideways force, a forward force and a turning moment. Each robot does this alone, with no messages.
+
+To test it, I put LeKiwi, whose arm is close to ours, into MuJoCo with our planned gear ratios, plus friction, backlash and coarse servo readings. Friction, efficiency and backlash are placeholders until we measure the real gearboxes.
+
+## The blind direction
+
+A sideways push lines up with the shoulder, elbow and wrist axes, so only the base yaw joint can feel it. That joint has a 12:1 cycloidal gearbox. While it's still, its friction holds against anything below about 3.4 N and the current barely changes. No filtering can recover a signal that isn't there.
+
+The fix is **dither**: wiggle the yaw joint by ±0.01 rad (about 0.6°) at 2.5 Hz so it never settles into static friction. A triangle wave works better than a sine, because constant speed avoids exciting the gearbox's inertia. Averaging the sideways estimate over one cycle removes most of the ripple.
+
+![A 2 N sideways push on the bar, about 1 N at each robot. Without dither, robot 0's estimate drifts and lags by seconds. With dither, it follows the push within about half a second.](./2026-12-05-force-dither.png)
+
+That's one run, and it shows the better robot. Averaged over the push, robot 0's estimate saw 89 % of it with dither and 70 % without; robot 1's saw 53 % and 35 %.
+
+## Calibration
+
+The real gearboxes won't match our model, so I also tested with the simulated servos' parameters randomly changed. A 50 s startup routine then sweeps each joint with the gripper empty and fits its parameters. The yaw joint carries no gravity load to calibrate against, so the base spins back and forth to load it instead.
+
+Learning these parameters continuously during normal motion made things worse: the filter blamed its own motion errors on calibration.
+
+## Results
+
+**Accuracy.** Each row covers three payloads, three seeds and both robots. The push is 0.5 N sideways on the bar:
+
+| Setup | Runs within target | Worst steady sideways error | Push seen, median (worst) |
+| --- | --- | --- | --- |
+| Model matches, no dither | 83 % | 0.38 N | 43 % (15 %) |
+| Mismatched, calibration only | 33 % | 0.85 N | 21 % (−8 %) |
+| Mismatched, dither only | 89 % | 0.81 N | 72 % (−191 %) |
+| **Mismatched, dither and calibration** | **94 %** | **0.40 N** | **87 % (65 %)** |
+| Same, servos read at 250 Hz instead of 100 | 100 % | 0.22 N | 116 % (54 %) |
+
+![Every run in the table. Each dot is one robot in one run, and the black bar is the median. Left: steady sideways error. Right: how much of the push the estimate shows.](./2026-12-05-force-accuracy.png)
+
+Both are needed. Dither makes the push visible, and calibration prevents the worst cases, where a negative share means the robot felt the push *backwards*. Response time is about 0.3 s, slightly slower than the 0.25 s we wanted.
+
+Reading the servos faster cuts the error, but the estimate then tends to overshoot the push.
+
+**Along the bar.** This direction is easier, because the wrist senses it with no extra gearbox in the way. With mismatched servos, dither and calibration, the robots squeezed and then stretched the bar:
+
+![Force along the bar as the robots squeeze and then stretch it. Both estimates follow the true force closely.](./2026-12-05-force-along.png)
+
+| Change in force | True | Estimated | Seen |
+| --- | --- | --- | --- |
+| Robot 0, squeeze | −2.37 N | −2.13 N | 90 % |
+| Robot 0, stretch | +2.36 N | +2.23 N | 94 % |
+| Robot 1, squeeze | +2.37 N | +2.52 N | 106 % |
+| Robot 1, stretch | −2.36 N | −2.30 N | 97 % |
+
+**Full co-carry.** In the [ADMM + MPC stack](/logs/2026-11-22-admm-mpc-in-mujoco), with the estimator's model matching the sim:
+
+| All six scenarios | Estimated force | Perfect sensor |
+| --- | --- | --- |
+| Passed | 6 / 6 | 6 / 6 |
+| Time to goal | 13.1–26.6 s | 13.1–26.6 s |
+| Final position error | 2–16 mm | 4–15 mm |
+| Force between the robots, RMS | 1.5–1.6 N | 1.4–1.5 N |
+
+<Video src="videos/2026-12-05-force-co-carry.mp4" caption="Carrying the bar past a pillar and a crossing person (the red cylinder), with both robots feeling the bar through servo readings alone." />
+
+The estimate is less accurate here than in the gentle test carry, with a 95th-percentile error of 1.4–1.5 N. These scenarios also don't depend much on feeling a push.
+
+**Yielding to a push.** So I tested that directly, pushing the bar with 4 N while the bases held position:
+
+![How far the bar yields to a 4 N push, relative to robots with no force sensing. Across the bar, the estimate gives about a third of the movement a perfect sensor does. Along it, they nearly match.](./2026-12-05-force-yield.png)
+
+| Extra movement over no sensing | Estimate | Perfect sensor | Share |
+| --- | --- | --- | --- |
+| Push across the bar | 8.6 mm | 23.4 mm | 37 % |
+| Push along the bar | 11.1 mm | 12.0 mm | 93 % |
+
+Part of the sideways gap is the controller's 1 N deadband, which discards much of an estimate that already reads low.
+
+**A measurement bug.** Partway through, the sim's "true" force turned out to be wrong. It was sampled once per control step, always at the same point in a ripple, and read a steady 4.9 N sideways where the average was zero. It's now averaged over each step, and the tables above were measured after the fix.
+
+## Next steps
+
+- Measure friction, efficiency and backlash on a printed gearbox. The dither is about the size of the assumed backlash (0.5°), so on hardware it might rattle in the gap without moving the joint.
+- Find out how fast the real servos can be read.
+- Run the mismatched, calibrated case through the full co-carry.
+- Try a deadband near 0.5 N.
+- Wrap the estimator in a ROS 2 node for each robot.
+- Confirm with mechanical whether a wrist force sensor is still possible.

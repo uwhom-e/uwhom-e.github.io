@@ -1,0 +1,80 @@
+---
+title: "Path Planner: ROS 2 Node and Guaranteed Corridors"
+date: 2026-11-30
+summary: "Packaged the path planner as a ROS 2 node: map and goal in, corridor out, with goals that can be cancelled or replaced mid-plan. Corridors now always cover the whole path, and the code is cut down to what runs on the robot."
+tags: ["software", "planning"]
+---
+
+**Author:** Camron · Nov 24 – 30
+
+## Overview
+
+With [grid maps and 3D regions](/logs/2026-11-23-3d-corridors-and-grid-maps) working, this week turned the planner from a set of experiment scripts into something the rest of the robot can call. It's now a ROS 2 node, up for review as a pull request.
+
+![One plan on the house grid map, living room to bathroom: doors detected from the grid, the raw RRT path, the shortcut, the smoothed final path, and the 10 corridor regions. The whole plan took 41 s.](./2026-11-30-pp-end-to-end.png)
+
+## The node
+
+| | |
+| --- | --- |
+| **In** | An occupancy grid map and the carried object's pose |
+| **Request** | A `PlanCarry` action with the goal pose and a time limit, which reports each stage as it runs |
+| **Out** | A status, and a `Corridor`: the path plus its convex regions in order. Also RViz markers |
+
+- **Planning runs in its own process.** A plan takes seconds to tens of seconds, and in the node's own process it would compete with ROS callbacks. If planning crashes or won't stop, the node restarts it and carries on.
+- **The newest goal wins.** A new goal replaces the running one, and a cancel takes effect in under 0.2 s.
+- **"No path" and "ran out of time" are different answers.** The node says no path exists only when the early-exit check proves it. Otherwise it reports a timeout, and a longer search might still succeed.
+- **Results name their map.** Each corridor carries the timestamp of the map it was planned on, so a stale one can be spotted.
+
+## A corridor with no holes
+
+IRIS sometimes left part of the path uncovered, and a hole means the MPC has no valid constraints there. Now any gap is filled with small boxes. The formation's clearance at a box's centre limits how far any part of it can move inside the box, so the box is collision-free by construction. Boxes alone can cover any valid path, which makes full coverage a guarantee.
+
+![The side door covered by IRIS (5 large regions) and by boxes alone (59 small ones). Boxes leave the controller far less room, so they only fill gaps.](./2026-11-30-pp-boxes.png)
+
+Review turned up a few edge cases, now fixed:
+
+- **Yaw past ±180°.** The path and its regions could end up a full turn apart. Yaw now runs continuously from the start pose, and every region is shifted to match.
+- **Edge of the map.** Regions could include poses with part of the formation off the map. The map's open sides are now treated as walls.
+- **Failed stages.** A later stage that failed was ignored; it now fails the plan.
+- **Negative safety margins.** These shrank the robots below their real size, and are now rejected.
+
+## Results
+
+I ran the finished pipeline on grid maps of every test route, with 3 seeds and 120 s to search:
+
+![Corridors on four routes. Green is the start, orange the goal, and the grey outlines are the formation along the path.](./2026-11-30-pp-gallery.png)
+
+| Route | Solved | Median time | Regions | Min clearance |
+| --- | --- | --- | --- | --- |
+| Open room | 3/3 | 10 s | 3 | 56 cm |
+| Doorway | 3/3 | 8 s | 1 | 19–21 cm |
+| Side door | 3/3 | 31 s | 5–13 | 5–6 cm |
+| L-corner, 1.60 m | 3/3 | 13 s | 5 | 11–13 cm |
+| L-corner, 1.45 m | 3/3 | 16 s | 5 | 6–9 cm |
+| House: living room → kitchen | 3/3 | 32 s | 1 | 66 cm |
+| House: living room → bedroom 1 | 3/3 | 56 s | 10–12 | 5–6 cm |
+| House: kitchen → bedroom 2 | **1/3** | 129 s | 20 | 7 cm |
+| House: living room → bath | 3/3 | 63 s | 10–15 | 5–6 cm |
+| Door too narrow (impossible) | Proven, 3/3 | 0.01 s | – | – |
+
+No corridor needed a box. Kitchen → bedroom 2 is the weak spot: two of its three searches ran out of time.
+
+![Mean planning time by stage, over the seeds that solved. Growing the corridor takes about half the time or more on most house routes; on kitchen to bedroom 2 it's the RRT search.](./2026-11-30-pp-timing.png)
+
+Several jobs shared the desktop's CPU, so these times are on the high side. The search is also down to luck: on the side door it took 2 s with one seed and 57 s with another.
+
+## Cutting it down
+
+Before merging, I removed everything that only served the experiments: the benchmarks, the plotting, the samplers and shortcut methods that lost, and the old 2D regions. It's all kept at a git tag, `planner-experiments`. The planner now depends only on NumPy and SciPy.
+
+Two checks replace the benchmark. A self-check plans every test route and verifies the paths, regions and doors. An end-to-end check runs the node over ROS, covering normal routes, an impossible one, an invalid goal, cancelling and replacing a goal.
+
+The formation is now configurable too, including round bases, since our robot's final base and reach aren't settled.
+
+## Next steps
+
+- Merge, and connect the corridor to the [co-transport MPC](/logs/2026-11-22-admm-mpc-in-mujoco), which still follows hand-picked waypoints.
+- Run it on a map built from the lidar instead of a drawn floorplan.
+- Replan when the map changes. Today a plan is computed once.
+- Make kitchen → bedroom 2 solve reliably, and speed up corridor growing on the house routes.

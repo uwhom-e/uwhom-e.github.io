@@ -1,0 +1,68 @@
+---
+title: "Path Planner: 3D Corridor Regions and Occupancy-Grid Maps"
+date: 2026-11-23
+summary: "Grew the corridor's convex regions in full (x, y, yaw), which cut turning routes to less than half as many regions with more room in each. Also moved the planner from hand-drawn floorplans to occupancy grids, with doors detected automatically."
+tags: ["software", "planning"]
+---
+
+import Cite from '../../components/Cite.astro';
+
+**Author:** Camron · Nov 16 – 23
+
+## Overview
+
+The [global planner](/logs/2026-11-16-global-path-planning) had two gaps. Its corridors needed many thin regions to get around a corner, and it only worked on floorplans drawn by hand with the doors marked. This week closed both.
+
+## Regions in (x, y, yaw)
+
+Each IRIS<Cite id="iris" /> region used to be a shape in x, y with a fixed range of yaw. In a corner, position and heading have to change together, so a 90° turn took a long staircase of small regions.
+
+Regions are now convex polytopes in all three variables, `A [x, y, θ] ≤ b`. A region's yaw range can slant with the turn, and the constraints are still linear, so the MPC can use them the same way.
+
+![The 1.60 m L-corner with the old regions (left, 13) and the new ones (right, 5). Top: the regions in path order. Bottom: the yaw each region allows along the path. The old ones form a staircase; the new ones follow the turn.](./2026-11-23-pp-3d-regions.png)
+
+Fewer regions isn't useful if each one is cramped, so I also measured the room the controller gets: how far the formation can move sideways from the path before leaving its region, and how much consecutive regions overlap. Both versions ran on the same paths, 3 seeds each:
+
+| Route | Regions, old → new | Median x, y room (cm) | Median handover overlap (cm) | IRIS time (s) |
+| --- | --- | --- | --- | --- |
+| Open room | 8 → **3** | 137 → 133 | 13.6 → 40.6 | 0.5 → 0.5 |
+| Side door | 18 → **7** | 5.2 → 9.7 | 6.8 → 11.8 | 3.3 → 5.3 |
+| L-corner, 1.60 m | 13 → **5** | 6.4 → 10.2 | 5.4 → 16.3 | 1.7 → 2.7 |
+| L-corner, 1.45 m | 18 → **5** | 5.5 → 9.0 | 3.5 → 12.0 | 2.2 → 4.7 |
+| House: living room → bedroom 1 | 24 → **11** | 10.5 → 12.5 | 9.5 → 12.2 | 12.5 → 19.5 |
+| House: kitchen → bedroom 2 | 47 → **19** | 8.2 → 10.0 | 6.8 → 22.5 | 16.4 → 21.9 |
+| House: living room → bath | 30 → **12** | 6.5 → 10.3 | 8.2 → 17.5 | 12.9 → 20.2 |
+
+![Old and new regions on all nine routes, median of 3 seeds: number of regions, x, y room and yaw slack. Where only a blue dot shows, the two are the same.](./2026-11-23-pp-room.png)
+
+Routes with tight turns got 20–90 % more room. Straight routes kept their single region. The cost is time: IRIS is slower on almost every route.
+
+One weakness remains in both versions. On most routes the path touches the edge of a region somewhere, and the smallest handover is about 1–2 cm. IRIS only guarantees that its seed pose stays inside the region, not a margin around it.
+
+## From floorplans to occupancy grids
+
+The [2D map](/logs/2026-11-23-2d-map-and-localization) is an occupancy grid with no door labels, but the planner uses doors twice: to aim random samples and to seed IRIS.
+
+**Door detection** looks for gaps in thin walls, then for any other bottleneck. On 5 cm grids made from the test floorplans it found every door, with centres within 3 cm and exact widths, in 0.1–0.5 s per map. Its one extra find was a real 0.6 m gap beside the kitchen counter, which it reports as an opening rather than a door. Planning with detected doors gave results within seed-to-seed variation of the hand-marked ones.
+
+![Doors found on three of the grid maps, with their measured widths. The orange one is the gap beside the kitchen counter.](./2026-11-23-pp-doors.png)
+
+The full planner, with the doors marked by hand and then detected, 5 seeds each:
+
+| Route | Doors, marked / detected | Median RRT time (s) | Regions | x, y room (cm) |
+| --- | --- | --- | --- | --- |
+| Doorway | 1 / 1 | 0.1 / 0.1 | 1 / 1 | 15.8 / 15.8 |
+| Side door | 1 / 1 | 1.2 / 0.6 | 7 / 6 | 9.7 / 8.8 |
+| House: living room → bedroom 1 | 6 / 7 | 4.6 / 2.9 | 10 / 12 | 12.8 / 13.7 |
+| House: kitchen → bedroom 2 | 6 / 7 | 55 / 22 | 19 / 20 | 10.3 / 11.2 |
+| House: living room → bath | 6 / 7 | 2.1 / 8.0 | 12 / 13 | 10.3 / 10.7 |
+
+**The map itself** becomes a set of rectangles that cover the occupied cells exactly, so the rest of the planner runs unchanged. The house is only 22 rectangles, against 18 hand-drawn shapes. Unknown cells count as occupied.
+
+With 2 seeds and 30 s to search, the grid maps gave the same outcome as the floorplans on every route but one. Kitchen → bedroom 2, the longest, was solved 1 of 2 times on the floorplan and 0 of 2 on the grid. Given 60 s and 6 seeds, the search alone managed 3 of 6 and 2 of 6, so the route is hard for RRT on either map.
+
+## Next steps
+
+- Wrap the planner in a ROS 2 node that takes a map and a goal and returns a corridor.
+- Guarantee the corridor covers the whole path.
+- Make the search more reliable on long house routes.
